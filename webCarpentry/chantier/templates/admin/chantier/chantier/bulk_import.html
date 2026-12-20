@@ -1,0 +1,45 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Accueil</a> &rsaquo;
+  <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a> &rsaquo;
+  <a href="{{ changelist_url }}">{{ opts.verbose_name_plural|capfirst }}</a> &rsaquo;
+  Import en masse
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  <p>
+    Envoyez une archive <strong>.zip</strong> contenant un dossier par chantier.
+    Le nom du dossier devient le nom du chantier, l'image nommée « <strong>{{ cover_marker }}</strong> »
+    (ex. <code>{{ cover_marker }}.jpg</code>) devient la couverture, et la date est lue dans les
+    métadonnées (EXIF) des photos.
+  </p>
+  <p>Les chantiers dont le nom existe déjà sont ignorés.</p>
+
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <input type="submit" class="default" value="Importer">
+  </form>
+
+  {% if results %}
+  <h2>Résultat</h2>
+  <table>
+    <thead><tr><th>Dossier</th><th>Statut</th><th>Images</th><th>Date</th><th>Remarques</th></tr></thead>
+    <tbody>
+    {% for r in results %}
+      <tr>
+        <td>{% if r.chantier %}<a href="{% url 'admin:chantier_chantier_change' r.chantier.pk %}">{{ r.folder }}</a>{% else %}{{ r.folder }}{% endif %}</td>
+        <td>{{ r.status }}</td>
+        <td>{{ r.pictures }}</td>
+        <td>{{ r.date|date:"d/m/Y"|default:"" }}</td>
+        <td>{{ r.messages|join:" " }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endblock %}
