@@ -80,6 +80,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'chantier.context_processors.contact',
             ],
         },
     },
@@ -170,6 +171,9 @@ else:
             },
         },
     }
+
+# The public contact form (and every email it sends) is disabled unless explicitly enabled.
+CONTACT_ENABLED = os.environ.get('CONTACT_ENABLED', 'False') == 'True'
 
 MAILGUN_API_KEY = os.environ.get('MAILGUN_API_KEY', '')
 MAILGUN_API_URL = os.environ.get('MAILGUN_API_URL', '')

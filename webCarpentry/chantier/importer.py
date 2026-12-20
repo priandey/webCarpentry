@@ -154,7 +154,10 @@ def _import_folder(zf, folder, items):
     with transaction.atomic():
         chantier = Chantier.objects.create(name=name, date_of_work=work_date)
         for filename, data, is_cover in payloads:
-            Picture(chantier=chantier, is_main=is_cover, picture=ContentFile(data, name=filename)).save()
+            # Unique per chantier: S3 storage overwrites same-named files (every folder has a "couv"),
+            # and thumbnail names are derived from this one.
+            unique_name = f"{chantier.pk}-{filename}"
+            Picture(chantier=chantier, is_main=is_cover, picture=ContentFile(data, name=unique_name)).save()
 
     result.status = "created"
     result.chantier = chantier

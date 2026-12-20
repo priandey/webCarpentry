@@ -1,6 +1,6 @@
 import logging
 from django.conf import settings
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import render, get_object_or_404, redirect
 import requests
 import time
@@ -23,6 +23,8 @@ def bio(request):
 
 
 def contact(request):
+    if not settings.CONTACT_ENABLED:
+        raise Http404
     # Add timestamp for time-based bot detection
     context = {
         'timestamp': int(time.time())
@@ -31,6 +33,8 @@ def contact(request):
 
 
 def send_email(request):
+    if not settings.CONTACT_ENABLED:
+        raise Http404
     if request.method == "POST":
         # Honeypot check - if the hidden field is filled, it's likely a bot
         honeypot_field = request.POST.get('website', '')

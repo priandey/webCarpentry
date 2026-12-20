@@ -60,7 +60,7 @@ class BulkImportTests(TestCase):
         dupont = Chantier.objects.get(name="Maison Dupont")
         self.assertEqual(dupont.pictures_count, 3)
         self.assertEqual(dupont.date_of_work, datetime.date(2024, 5, 17))  # cover's date wins
-        self.assertEqual(dupont.pictures.get(is_main=True).picture.name.split("/")[-1][:4], "couv")
+        self.assertTrue(dupont.pictures.get(is_main=True).picture.name.split("/")[-1].split("-", 1)[1].startswith("couv"))
         self.assertEqual(dupont.thumbnail.pk, dupont.pictures.get(is_main=True).pk)
 
         terrasse = Chantier.objects.get(name="Terrasse")
@@ -68,6 +68,12 @@ class BulkImportTests(TestCase):
         # cover has no EXIF -> earliest of the others
         self.assertEqual(terrasse.date_of_work, datetime.date(2023, 8, 2))
         self.assertTrue(terrasse.pictures.get(is_main=True))
+
+    def test_same_filenames_in_different_folders_do_not_collide(self):
+        a, b = import_archive(make_zip({"A/couv.jpg": jpeg(color="red"), "B/couv.jpg": jpeg(color="blue")}))
+        pa, pb = a.chantier.thumbnail, b.chantier.thumbnail
+        self.assertNotEqual(pa.picture.name, pb.picture.name)
+        self.assertNotEqual(pa.thumbnail.name, pb.thumbnail.name)
 
     def test_wrapper_folder_is_transparent(self):
         results = import_archive(make_zip({"export/A/couv.jpg": jpeg(), "export/B/x.jpg": jpeg()}))
@@ -116,3 +122,15 @@ class BulkImportTests(TestCase):
         self.assertEqual(self.client.get(url).status_code, 302)  # redirected to login
         self.client.force_login(get_user_model().objects.create_user("u", is_staff=True, password="pw"))
         self.assertEqual(self.client.get(url).status_code, 200)
+
+
+class ContactDisabledTests(TestCase):
+    def test_contact_page_and_mail_endpoint_are_404_and_nav_link_hidden(self):
+        self.assertEqual(self.client.get(reverse("contact")).status_code, 404)
+        self.assertEqual(self.client.post(reverse("mail"), {"email": "a@b.c"}).status_code, 404)
+        self.assertNotContains(self.client.get(reverse("home")), "Contact</a>")
+
+    @override_settings(CONTACT_ENABLED=True)
+    def test_can_be_reenabled(self):
+        self.assertEqual(self.client.get(reverse("contact")).status_code, 200)
+        self.assertContains(self.client.get(reverse("home")), "Contact</a>")

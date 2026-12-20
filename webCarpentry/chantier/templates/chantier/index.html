@@ -69,7 +69,7 @@
       <div class="main-menu">
         <ul class="js-clone-nav">
           <li class="active"><a href="{% url 'home' %}">Home</a></li>
-          <li><a href="{% url 'contact' %}">Contact</a></li>
+          {% if contact_enabled %}<li><a href="{% url 'contact' %}">Contact</a></li>{% endif %}
         </ul>
       </div>
     </header>
